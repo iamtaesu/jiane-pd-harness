@@ -1,0 +1,25 @@
+{
+  "order": [
+    {"clip": "c001", "start": 0, "end": 42.5, "role": "highlight"},
+    {"clip": "c001", "start": 50, "end": 70, "role": "connector"},
+    {"clip": "c003", "start": 12, "end": 30, "role": "highlight"}
+  ],
+  "captions": [
+    {"clip": "c001", "t": 3.2, "text": "까르르 웃음 폭발", "kind": "point"},
+    {"clip": "c003", "t": 14.0, "text": "이거 뭐야?", "kind": "dialogue", "who": "child"}
+  ],
+  "bubbles": [
+    {"clip": "c001", "t": 10.0, "text": "나도 할래!", "anchor": 1, "sfx": "pop"},
+    {"clip": "c001", "t": 13.5, "text": "같이 하자", "anchor": 5, "sfx": "", "who": "adult"}
+  ],
+  "places": [
+    {"clip": "c001", "t": 0, "text": "거실 공놀이"},
+    {"clip": "c003", "t": 12, "text": "공원 나들이"}
+  ],
+  "description": "이번 주 하늘이는 공원에서 낙엽을 밟으며 신나게 뛰어놀았어요. 집에서는 공놀이에 푹 빠졌답니다.",
+  "chapters": [
+    {"clip": "c001", "t": 0, "title": "금요일, 거실 공놀이"},
+    {"clip": "c003", "t": 12, "title": "토요일, 공원 나들이"}
+  ],
+  "intro_moment": {"clip": "c001", "t": 10}
+}

@@ -1,0 +1,19 @@
+{
+  "segments": [
+    {"id": "seg_01", "clip": "c001", "src_in": 0.0, "src_out": 25.0, "speed": 1, "out_duration": 25.0, "dday": 629, "score": 8,
+     "captions": [{"t": 3.2, "text": "까르르 웃음 폭발", "kind": "point"}],
+     "bubbles": [{"t": 10.0, "text": "나도 할래!", "anchor": 1, "sfx": "pop"}],
+     "covers": [], "transition_in": "fade_black"},
+    {"id": "seg_02", "clip": "c001", "src_in": 25.0, "src_out": 42.5, "speed": 1, "out_duration": 17.5, "dday": 629, "score": 8,
+     "captions": [], "bubbles": [], "covers": [], "transition_in": "crossfade"},
+    {"id": "seg_03", "clip": "c001", "src_in": 42.5, "src_out": 62.5, "speed": 4, "out_duration": 5.0, "dday": 629, "score": 2,
+     "captions": [], "bubbles": [], "covers": [], "transition_in": "none"},
+    {"id": "seg_04", "clip": "c002", "src_in": 0.0, "src_out": 12.0, "speed": 1, "out_duration": 12.0, "score": 5,
+     "captions": [], "bubbles": [],
+     "covers": [{"t": 1.0, "x": 100, "y": 200, "w": 80, "h": 80, "sticker": "star"}], "transition_in": "crossfade"}
+  ],
+  "intro": "generated",
+  "outro": "generated",
+  "total_s": 62.25,
+  "notes": ""
+}

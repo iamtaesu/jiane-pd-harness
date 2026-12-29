@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "editor",
+  "description": "편집자 출력(edl.json 초안). 편집자는 구간 범위와 배속만 정한다. 자막·말풍선·전환·D-Day·출력 길이·가림·인트로·아웃트로는 코드가 정한다(옛 답의 그 칸은 선택 칸으로 읽는다). 시간은 소수 셋째 자리까지의 초.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["segments"],
+  "$defs": {
+    "seconds": {"type": "number", "minimum": 0}
+  },
+  "properties": {
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "clip", "src_in", "src_out", "speed"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "clip": {"type": "string", "pattern": "^c[0-9]{3,}$"},
+          "src_in": {"$ref": "#/$defs/seconds"},
+          "src_out": {"$ref": "#/$defs/seconds"},
+          "speed": {"type": "number", "minimum": 1, "maximum": 8, "description": "1 = 원래 속도, 이동 구간은 2~8(기본 4)"},
+          "out_duration": {"type": "number", "exclusiveMinimum": 0, "description": "출력 길이(초, 선택 칸, 코드가 다시 계산). 한 컷 상한은 규칙 값 max_take_s"},
+          "dday": {"type": ["integer", "null"], "minimum": 1, "description": "선택 칸(코드가 아이 주인공 비율로 정한다). 아이가 주인공이면 D+N의 N, 어른 구간이면 null"},
+          "score": {"type": "integer", "minimum": 0, "maximum": 10, "description": "구간 하이라이트 점수(길이 줄일 때 낮은 것부터)"},
+          "captions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["t", "text", "kind"],
+              "properties": {
+                "t": {"$ref": "#/$defs/seconds"},
+                "text": {"type": "string", "minLength": 1, "maxLength": 40},
+                "kind": {"type": "string", "enum": ["point", "dialogue"]}
+              }
+            }
+          },
+          "bubbles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["t", "text", "anchor", "sfx"],
+              "properties": {
+                "t": {"$ref": "#/$defs/seconds"},
+                "text": {"type": "string", "minLength": 1, "maxLength": 12},
+                "anchor": {"type": "integer", "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9]},
+                "sfx": {"type": "string"}
+              }
+            }
+          },
+          "covers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["t", "x", "y", "w", "h", "sticker"],
+              "properties": {
+                "t": {"$ref": "#/$defs/seconds"},
+                "x": {"type": "number"},
+                "y": {"type": "number"},
+                "w": {"type": "number", "minimum": 0},
+                "h": {"type": "number", "minimum": 0},
+                "sticker": {"type": "string"}
+              }
+            }
+          },
+          "transition_in": {"type": "string", "enum": ["crossfade", "cut", "fade_black", "none"]}
+        }
+      }
+    },
+    "intro": {"type": ["string", "null"], "description": "인트로를 넣으면 \"generated\"(실제 파일은 설정 style.intro가 정함), 빼면 null"},
+    "outro": {"type": ["string", "null"], "description": "아웃트로를 넣으면 \"generated\"(실제 파일은 설정 style.outro가 정함), 빼면 null"},
+    "total_s": {"$ref": "#/$defs/seconds"},
+    "notes": {"type": "string", "description": "검수 의견 반영 내용 등"}
+  }
+}

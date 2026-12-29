@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "sound",
+  "description": "음향감독 출력: 구간마다 BGM 곡과 효과음. 초별 감쇠·denoise·duck·곡 음량·loudness_lufs는 코드가 정하므로 선택 칸(옛 답 호환).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["segments"],
+  "properties": {
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["segment", "bgm", "sfx"],
+        "properties": {
+          "segment": {"type": "string", "minLength": 1, "description": "edl 구간 id"},
+          "denoise": {"type": "boolean", "description": "선택. 코드가 정한다(말소리가 있으면 약한 잡음 제거)"},
+          "noise_gain_db_by_second": {
+            "type": "array",
+            "description": "선택. 코드가 정한다(구간 출력 초마다 음량 조절 dB)",
+            "items": {"type": "number", "minimum": -60, "maximum": 0}
+          },
+          "bgm": {
+            "oneOf": [
+              {"type": "null"},
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["file", "gain_db"],
+                "properties": {
+                  "file": {"type": "string", "minLength": 1, "description": "음원 목록에 있는 파일"},
+                  "gain_db": {"type": "number", "minimum": -40, "maximum": 0}
+                }
+              }
+            ]
+          },
+          "duck": {"type": "boolean", "description": "선택. 기록만(코드가 정하고 렌더는 말소리 구간 덕킹 곡선을 건다)"},
+          "sfx": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["t", "file"],
+              "properties": {
+                "t": {"type": "number", "minimum": 0, "description": "구간 출력 기준 초"},
+                "file": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }
+    },
+    "loudness_lufs": {"type": "number", "const": -14, "description": "선택. 코드가 설정값으로 정한다"}
+  }
+}

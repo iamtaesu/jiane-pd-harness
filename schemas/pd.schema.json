@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pd",
+  "description": "PD 출력(plan.json): 날짜별 배분, 영상 종류, 메모, 꼭 넣을 장면. 목표 길이·제목은 코드가 정한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["per_day_s", "video_kind", "notes"],
+  "properties": {
+    "target_s": {"type": "number", "minimum": 0, "description": "선택 칸(옛 답 호환). 목표 길이는 코드가 정한다"},
+    "per_day_s": {
+      "type": "object",
+      "description": "촬영일(YYYY-MM-DD)마다 배정한 본편 초(코드 기본 배분에서 조정, 합은 코드가 맞춘다)",
+      "propertyNames": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+      "additionalProperties": {"type": "number", "minimum": 0}
+    },
+    "video_kind": {"type": "string", "enum": ["child", "adult", "mixed"], "description": "입력의 코드 판정을 그대로(다르면 코드 판정을 쓴다)"},
+    "title": {"type": "string", "minLength": 1, "description": "선택 칸(옛 답 호환). 제목은 코드가 정한다"},
+    "notes": {"type": "string", "description": "구성 방향·짧음 여부 등"},
+    "must_include": {
+      "type": "array",
+      "description": "꼭 넣을 장면(원본 기준 범위, 6개까지, 선택). 코드가 작가 순서에 넣고 길이를 줄일 때 지킨다",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["clip", "start", "end", "why"],
+        "properties": {
+          "clip": {"type": "string", "pattern": "^c[0-9]{3,}$"},
+          "start": {"type": "number", "minimum": 0},
+          "end": {"type": "number", "minimum": 0},
+          "why": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

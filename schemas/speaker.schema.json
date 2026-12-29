@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "speaker",
+  "description": "말풍선마다 말한 사람의 얼굴 상자 번호 또는 머리 위치.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bubbles"],
+  "properties": {
+    "bubbles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "face", "head", "visible", "note"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "description": "입력 말풍선 id"},
+          "face": {"type": "integer", "minimum": 0, "description": "말한 사람 얼굴 상자 번호(1부터), 상자에 없으면 0"},
+          "head": {
+            "oneOf": [
+              {"type": "null"},
+              {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1}, "minItems": 2, "maxItems": 2}
+            ],
+            "description": "face가 0일 때 말한 사람 머리 가운데 [x, y](화면 비율)"
+          },
+          "visible": {"type": "boolean", "description": "말한 사람이 화면에 보이는지"},
+          "note": {"type": "string", "description": "고른 까닭(짧게)"}
+        }
+      }
+    }
+  }
+}

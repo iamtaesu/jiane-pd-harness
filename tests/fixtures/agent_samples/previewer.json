@@ -1,0 +1,12 @@
+{
+  "windows": [
+    {"clip": "c001", "start": 0, "end": 15, "child_main": true, "adult_only": false, "transit": false, "bath_or_undressed": false,
+     "scenery": false, "action": true, "laughter": true, "dialogue": false, "friends_close": true, "highlight": 8,
+     "summary": "하늘이가 거실에서 친구와 공을 굴리며 깔깔 웃음",
+     "moments": [{"t": 1.0, "what": "친구와 볼을 맞댐", "kind": "friends"}, {"t": 6.0, "what": "공을 굴리며 웃음", "kind": "laughter"}]},
+    {"clip": "c001", "start": 15, "end": 30, "child_main": false, "adult_only": false, "transit": true, "bath_or_undressed": false,
+     "scenery": false, "action": false, "laughter": false, "dialogue": false, "highlight": 2, "summary": "공원으로 걸어가는 길"},
+    {"clip": "c002", "start": 0, "end": 15, "child_main": false, "adult_only": true, "transit": false, "bath_or_undressed": false,
+     "scenery": true, "action": false, "laughter": false, "dialogue": true, "highlight": 5, "summary": "노을 진 카페에서 어른들이 대화"}
+  ]
+}

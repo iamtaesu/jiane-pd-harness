@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "publisher",
+  "description": "퍼블리셔 출력: 썸네일 프레임 선택과, 작가 설명을 고치라 할 때만 설명.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["thumbnail_frame", "thumbnail_reason"],
+  "properties": {
+    "thumbnail_frame": {"type": "string", "minLength": 1, "description": "후보 프레임 목록의 경로 중 하나를 그대로"},
+    "thumbnail_reason": {"type": "string", "minLength": 1},
+    "description": {"type": "string", "minLength": 1, "maxLength": 4500, "description": "고친 영상 설명 본문(입력에 작가 설명이 어긴 규칙이 있을 때만, 챕터·음원 크레딧은 코드가 붙인다)"}
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "bubbles": [
+    {"id": "b1", "face": 2, "head": null, "visible": true, "note": "분홍 옷 아기, 2번"},
+    {"id": "b2", "face": 0, "head": [0.6, 0.72], "visible": true, "note": "뒷모습 아기"},
+    {"id": "b3", "face": 0, "head": null, "visible": false, "note": "화면 밖"}
+  ]
+}

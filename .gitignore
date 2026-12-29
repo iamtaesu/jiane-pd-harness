@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# 작업 결과와 원본은 저장소 밖(설정 work_dir)에 둔다. 실수로 생긴 작업 폴더를 막는다.
+_jianepd/
+*.local.toml
+# 패키지 빌드 결과
+/dist/

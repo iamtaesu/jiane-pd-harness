@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "summary": "말풍선 하나가 D-Day 자리를 가려 반려한다.",
+  "issues": [
+    {"kind": "bubble", "severity": "blocker", "segment": "seg_07", "t_out": 312.5,
+     "detail": "말풍선이 우측 상단 D-Day를 가림", "fix": "seg_07 말풍선 anchor를 3에서 1로", "fix_by": "editor"},
+    {"kind": "caption", "severity": "minor", "segment": "seg_09", "t_out": 401.2,
+     "detail": "자막 맞춤법 하나", "fix": "'할꺼야'를 '할 거야'로", "fix_by": "writer", "fix_text": "같이 할 거야"}
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "previewer",
+  "description": "프리뷰어 출력: 받은 15초 창마다 판정 하나(scenes.json 항목).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["windows"],
+  "properties": {
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "clip", "start", "end", "child_main", "adult_only", "transit", "bath_or_undressed",
+          "scenery", "action", "laughter", "dialogue", "highlight", "summary"
+        ],
+        "properties": {
+          "clip": {"type": "string", "pattern": "^c[0-9]{3,}$", "description": "clip id(예: c001)"},
+          "start": {"type": "number", "minimum": 0, "description": "창 시작(원본 초)"},
+          "end": {"type": "number", "minimum": 0, "description": "창 끝(원본 초)"},
+          "child_main": {"type": "boolean", "description": "아이가 화면의 주인공인가"},
+          "adult_only": {"type": "boolean", "description": "아이 없이 어른만 나오는가"},
+          "transit": {"type": "boolean", "description": "이동·연결 구간인가"},
+          "bath_or_undressed": {"type": "boolean", "description": "목욕·탈의 장면(의심되면 true)"},
+          "scenery": {"type": "boolean", "description": "배경이 예쁜 장면인가"},
+          "action": {"type": "boolean", "description": "아이가 눈에 띄게 새롭거나 큰 동작(뛰기·기어오르기·춤·던지기 등)을 하는가. 그냥 걷거나 서 있으면 false"},
+          "laughter": {"type": "boolean", "description": "아이 또는 어른의 웃음이 보이거나 들리는가"},
+          "dialogue": {"type": "boolean", "description": "어른과 아이가 두 번 이상 주고받는가(어른이 한 번 말을 건 것만으로는 false)"},
+          "friends_close": {"type": "boolean", "description": "아이가 또래 친구와 손이 닿을 만한 거리에서 함께 어울리는가(선택)"},
+          "people": {
+            "type": "array",
+            "description": "기준 사진 속 본인임이 분명한 아이의 부모(선택, 기준 사진을 받았을 때만 쓴다. 없으면 빈 배열)",
+            "items": {"type": "string", "enum": ["아빠", "엄마"]}
+          },
+          "highlight": {"type": "integer", "minimum": 0, "maximum": 10, "description": "하이라이트 점수"},
+          "summary": {"type": "string", "minLength": 1, "maxLength": 120, "description": "한 줄 요약"},
+          "moments": {
+            "type": "array",
+            "maxItems": 3,
+            "description": "창 안에서 가장 좋은 순간(0~3개, 선택)",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["t", "what"],
+              "properties": {
+                "t": {"type": "number", "minimum": 0, "description": "그 순간의 시각(원본 초, 창 목록의 sheet_times 값 그대로)"},
+                "what": {"type": "string", "minLength": 1, "maxLength": 20, "description": "그 순간에 일어난 일(20자 이내)"}, "kind": {"type": "string", "enum": ["friends", "laughter", "action", "dialogue"], "description": "이 순간이 친구와 어울림·웃음·적극적 행동·대화 중 무엇의 핵심 순간인가(선택)"}
+              }
+            }
+          },
+          "dead_head_s": {"type": "number", "minimum": 0, "maximum": 7.5, "description": "창 앞에서 쓸 것이 없는 초(선택)"},
+          "dead_tail_s": {"type": "number", "minimum": 0, "maximum": 7.5, "description": "창 뒤에서 쓸 것이 없는 초(선택)"}
+        }
+      }
+    }
+  }
+}

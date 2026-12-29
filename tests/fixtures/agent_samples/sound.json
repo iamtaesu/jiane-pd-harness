@@ -1,0 +1,9 @@
+{
+  "segments": [
+    {"segment": "seg_01", "denoise": true, "noise_gain_db_by_second": [0, 0, -12, -12, 0], "bgm": null, "duck": false,
+     "sfx": [{"t": 10.0, "file": "sfx/pop/pop1.wav"}]},
+    {"segment": "seg_03", "denoise": false, "noise_gain_db_by_second": [0, 0, 0, 0, 0],
+     "bgm": {"file": "bgm/cute/song1.mp3", "gain_db": -15}, "duck": false, "sfx": []}
+  ],
+  "loudness_lufs": -14
+}

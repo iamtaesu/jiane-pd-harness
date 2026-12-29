@@ -1,0 +1,43 @@
+[project]
+name = "jiane-pd"
+version = "0.1.0"
+description = "아이의 주간 영상과 예능 스타일 이벤트 영상을 AI 에이전트(Claude Code 또는 Codex)와 FFmpeg로 편집하는 하네스"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.9",
+    "jsonschema>=4.23",
+    "numpy>=1.26,<3",
+    "pillow>=11",
+    "opencv-python-headless>=4.10",
+    "scenedetect>=0.6.5",
+    "faster-whisper>=1.1",
+    "torch>=2.5",
+    "torchaudio>=2.5",
+    "transformers>=4.46",
+    "nudenet>=3.4",
+    "google-api-python-client>=2.150",
+    "google-auth-oauthlib>=1.2",
+    "google-auth-httplib2>=0.2",
+    "tzdata>=2024.1",
+    "resvg-py>=0.1",
+]
+
+[project.scripts]
+jiane-pd = "jianepd.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jianepd"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "media: 합성 영상·ffmpeg를 쓰는 테스트(빠른 확인에서 제외)",
+    "e2e: 끝까지 만드는 통합 테스트(빠른 확인에서 제외)",
+]

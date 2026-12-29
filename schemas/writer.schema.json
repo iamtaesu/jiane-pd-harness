@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "writer",
+  "description": "작가 출력(story.json): 순서, 자막, 말풍선, 장소 카드, 영상 설명, 챕터, 인트로 장면. 호출을 나누면(`[edit] writer_split`) 구성 호출과 날짜별 화면 글 호출(writer_screen)이 이 스키마에서 맡은 칸만 필수로 둔 부분 스키마를 쓴다(stages/story.py).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["order", "captions", "bubbles", "places", "description", "chapters"],
+  "$defs": {
+    "clip": {"type": "string", "pattern": "^c[0-9]{3,}$"},
+    "seconds": {"type": "number", "minimum": 0}
+  },
+  "properties": {
+    "order": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["clip", "start", "end", "role"],
+        "properties": {
+          "clip": {"$ref": "#/$defs/clip"},
+          "start": {"$ref": "#/$defs/seconds"},
+          "end": {"$ref": "#/$defs/seconds"},
+          "role": {"type": "string", "enum": ["highlight", "connector"]}
+        }
+      }
+    },
+    "captions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["clip", "t", "text", "kind"],
+        "properties": {
+          "clip": {"$ref": "#/$defs/clip"},
+          "t": {"$ref": "#/$defs/seconds"},
+          "text": {"type": "string", "minLength": 1, "maxLength": 40},
+          "kind": {"type": "string", "enum": ["point", "dialogue"]},
+          "who": {"type": "string", "enum": ["child", "adult"], "description": "대사 자막을 말한 사람(선택 칸): 아이(child, 레몬색 띠) 또는 어른(adult, 흰 글자). 없으면 코드가 받아쓰기 화자 추정으로 채운다"}
+        }
+      }
+    },
+    "bubbles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["clip", "t", "text", "anchor", "sfx"],
+        "properties": {
+          "clip": {"$ref": "#/$defs/clip"},
+          "t": {"$ref": "#/$defs/seconds"},
+          "text": {"type": "string", "minLength": 1, "maxLength": 12},
+          "anchor": {"type": "integer", "enum": [1, 2, 3, 4, 5, 6, 7, 8, 9], "description": "말하는 사람 머리가 있는 9칸 위치(1 좌상 … 9 우하)"},
+          "sfx": {"type": "string", "description": "효과음 종류(sfx 폴더 이름), 없으면 빈 문자열"},
+          "who": {"type": "string", "enum": ["child", "adult"], "default": "child", "description": "말하는 사람: 아이(child, 기본) 또는 어른(adult)"}
+        }
+      }
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["clip", "t", "text"],
+        "properties": {
+          "clip": {"$ref": "#/$defs/clip"},
+          "t": {"$ref": "#/$defs/seconds"},
+          "text": {"type": "string", "minLength": 1, "maxLength": 14, "description": "좌측 상단 장소·상황 카드(장소나 상황이 바뀌는 지점부터)"}
+        }
+      }
+    },
+    "description": {"type": "string", "minLength": 1},
+    "intro_moment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clip", "t"],
+      "description": "인트로 액자에서 소리 없이 재생할 이번 주 대표 순간(원본 지점, 선택 칸). 코드가 그 2초 앞부터 5초를 쓴다",
+      "properties": {
+        "clip": {"$ref": "#/$defs/clip"},
+        "t": {"$ref": "#/$defs/seconds"}
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "description": "t는 챕터가 시작하는 원본 시각(장소 카드와 같은 꼴). 코드가 그 지점이 든 구간의 시작 시각으로 바꾼다",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["clip", "t", "title"],
+        "properties": {
+          "clip": {"$ref": "#/$defs/clip"},
+          "t": {"$ref": "#/$defs/seconds"},
+          "title": {"type": "string", "minLength": 1, "maxLength": 40}
+        }
+      }
+    }
+  }
+}

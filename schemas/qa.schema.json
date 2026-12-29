@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "qa",
+  "description": "검수자 출력(qa.json의 agent_review): 통과/반려와 이유.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["passed", "summary", "issues"],
+  "properties": {
+    "passed": {"type": "boolean"},
+    "summary": {"type": "string", "minLength": 1},
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "severity", "segment", "t_out", "detail", "fix", "fix_by"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["sensitive", "dday", "caption", "bubble", "place", "cut", "transition", "sound", "pacing", "other"]
+          },
+          "severity": {"type": "string", "enum": ["blocker", "minor"], "description": "blocker가 하나라도 있으면 반려"},
+          "segment": {"type": ["string", "null"], "description": "edl 구간 id(모르면 null)"},
+          "t_out": {"type": ["number", "null"], "minimum": 0, "description": "최종 영상 기준 초(모르면 null)"},
+          "detail": {"type": "string", "minLength": 1},
+          "fix": {"type": "string", "description": "고칠 방법(담당이 할 일)"},
+          "fix_by": {
+            "type": "string",
+            "enum": ["editor", "writer", "speaker", "code"],
+            "description": "고칠 담당: editor(컷 범위·순서·구간 빼기·배속·트랜지션), writer(자막·말풍선·장소 카드 문구), speaker(말풍선이 말한 사람에게서 떨어짐·엉뚱한 사람에 붙음), code(편집 목록에 칸이 없는 것: D-Day·장소 카드 위치·음량·검은 화면·정지 등)"
+          },
+          "fix_text": {"type": "string", "minLength": 1, "description": "fix_by가 writer일 때 그 자막·말풍선·장소 카드의 새 글(선택)"}
+        }
+      }
+    }
+  }
+}
