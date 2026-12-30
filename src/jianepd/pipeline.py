@@ -55,7 +55,8 @@ STAGE_SETTINGS: dict[str, tuple[str, ...]] = {
     "proxy": (),
     "signals": ("whisper", "child", "people"),  # 아이·사람 이름은 받아쓰기 힌트
     "sensitive": (),
-    "preview": ("agent", "models"),  # 에이전트 backend나 모델이 바뀌면 프리뷰부터(`CALL_ONLY_KEYS`는 뺀다)
+    # 모델 설정이 바뀌면 프리뷰부터. 에이전트(`agent`·`codex`)는 넣지 않는다: 바꿔도 끝난 단계는 두고 이어 간다
+    "preview": ("models",),
     "plan": ("edit", "child", "style"),  # 제목 앞말(style.title_prefix)과 카드 길이
     "story": ("edit", "child", "people", "captions", "rules"),  # 자막 방식·글 규칙이 바뀌면 작가부터
     "edit": ("edit",),
@@ -64,9 +65,6 @@ STAGE_SETTINGS: dict[str, tuple[str, ...]] = {
     "qa": ("qa", "output", "edit", "style"),
     "publish": (),
 }
-
-# 결과를 바꾸지 않아 입력 해시에서 빼는 `[agent]` 키
-CALL_ONLY_KEYS = frozenset({"timeout_s", "role_timeout_s", "reuse_same_input"})
 
 CLI_DEFAULT_MODEL = "CLI 기본"
 RUN_COPY_DIR = "run"  # `_jianepd/run/agents/`: 이번 실행이 쓰는 지시문 사본
@@ -251,8 +249,6 @@ def stage_hash(ws: Workspace, stage: str, settings: Mapping[str, Any], state: Ma
     if isinstance(picked.get("render"), Mapping):
         # 렌더 캐시를 켜고 끄는 것만으로 render가 다시 돌지 않게(캐시는 결과를 바꾸지 않는다)
         picked["render"] = {k: v for k, v in picked["render"].items() if k != "cache"}
-    if isinstance(picked.get("agent"), Mapping):
-        picked["agent"] = {k: v for k, v in picked["agent"].items() if k not in CALL_ONLY_KEYS}
     data: dict[str, Any] = {
         "stage": stage,
         "prev": prev,

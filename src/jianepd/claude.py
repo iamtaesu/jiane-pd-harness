@@ -247,9 +247,7 @@ def child_env(base: Mapping[str, str] | None = None, *, subscription: bool = Tru
               cache_off: bool = False) -> dict[str, str]:
     """`claude -p`에 넘길 환경. `subscription`이면 `NON_SUBSCRIPTION_ENV`를 빼고(대소문자 무시), `cache_off`면
     `DISABLE_PROMPT_CACHING=1`을 둔다."""
-    drop = set(NON_SUBSCRIPTION_ENV) if subscription else set()
-    env = {k: v for k, v in (os.environ if base is None else base).items() if k.upper() not in drop}
-    env.setdefault("PYTHONIOENCODING", "utf-8")
+    env = llm.env_without(NON_SUBSCRIPTION_ENV if subscription else (), base)
     if cache_off:
         env[CACHE_OFF_ENV] = "1"
     return env
@@ -324,7 +322,7 @@ class ClaudeBackend(llm.Backend):
         return PROBE_SECONDS
 
     def args(self, system_prompt_file: Path, schema: dict[str, Any], model: str | None,
-             add_dirs: Sequence[str | os.PathLike[str]]) -> list[str]:
+             add_dirs: Sequence[str | os.PathLike[str]], settings: Mapping[str, Any]) -> list[str]:
         return build_args(system_prompt_file, schema, model, list(add_dirs))
 
     def env(self, role: str, settings: Mapping[str, Any]) -> dict[str, str]:

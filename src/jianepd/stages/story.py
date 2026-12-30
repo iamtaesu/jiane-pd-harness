@@ -1166,7 +1166,7 @@ def look_again(output: Mapping[str, Any], cands: Sequence[Mapping[str, Any]], se
         except AgentError as e:
             why = f"(다시 묻기 실패: {str(e)[:100]})"
             break
-        seen |= opened or set()
+        seen |= {r["key"] for r in rows} if opened is None else opened  # 모르면(Codex) 보라고 한 것은 본 것으로 친다
         output = unseen.merge(output, cands, rows, again, seen, root)
         rows = unseen.scenes(output, cands, seen, root)
     info["left"] = unseen.count(rows)

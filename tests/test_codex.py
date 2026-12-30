@@ -1,4 +1,4 @@
-"""codex.py: 엄격한 스키마, 쓸 수 없는 모델 대신 부르기, 한도 대기(가짜 Codex)."""
+"""codex.py: 엄격한 스키마, 구독 로그인만 쓰기, 쓸 수 없는 모델 대신 부르기, 한도 대기(가짜 Codex)."""
 
 from __future__ import annotations
 
@@ -76,6 +76,7 @@ def env(tmp_path, monkeypatch) -> Env:
     e = Env(tmp_path)
     monkeypatch.setenv(codex.CODEX_BIN_ENV, str(FAKE))
     monkeypatch.setenv("JIANEPD_FAKE_CODEX_DIR", str(e.responses))
+    monkeypatch.setattr(codex.BACKEND, "_logged_in", set())
     e.role("pd")
     return e
 
@@ -122,6 +123,26 @@ def test_limit_text_waits_ten_minutes_and_calls_again(env):
     assert env.waits == [600.0, 600.0]  # 초기화 시각을 모르므로 10분 간격
     assert env.notices == [("pd", None)]  # 대기 안내는 한 번
     assert env.recorded("pd", 3)["stdin"] == env.recorded("pd", 1)["stdin"]  # 재시도 횟수에 넣지 않는다
+
+
+def test_only_subscription_login_is_used_unless_turned_off(env, monkeypatch):
+    """API 키를 넘기지 않고, 구독 로그인이 아니면 부르지 않는다. 설정으로 끄면 그대로 넘긴다. 내 Codex 설정은 안 읽는다."""
+    monkeypatch.setenv("OPENAI_API_KEY", "x")
+    env.respond("pd", GOOD)
+    reads = []
+    assert env.call(on_reads=reads.append) == GOOD
+    assert reads == [set()]  # 이미지를 하나도 열지 않은 답은 안다(작가·검수자에게 다시 보게 한다)
+    first = env.recorded("pd", 1)
+    assert "OPENAI_API_KEY" not in first["env"]
+    assert "--ignore-user-config" in first["argv"] and 'model_reasoning_effort="medium"' in first["argv"]
+
+    monkeypatch.setattr(codex.BACKEND, "_logged_in", set())
+    monkeypatch.setenv("JIANEPD_FAKE_CODEX_LOGIN", "Logged in using an API key")
+    with pytest.raises(llm.AgentAuthError, match="ChatGPT 구독"):
+        env.call()
+    assert env.calls("pd") == 1
+    assert env.call(settings={"codex": {"subscription_only": False}}) == GOOD
+    assert env.recorded("pd", 2)["env"]["OPENAI_API_KEY"] == "x"
 
 
 @pytest.fixture

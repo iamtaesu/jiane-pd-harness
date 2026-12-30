@@ -32,7 +32,8 @@ from pathlib import Path
 
 DIR_ENV = "JIANEPD_FAKE_CODEX_DIR"
 SCHEMA_SUFFIX = ".schema.json"
-WATCH_ENV = ("ANTHROPIC_", "CLAUDE_CODE_USE_", "DISABLE_PROMPT_CACHING")
+LOGIN_ENV = "JIANEPD_FAKE_CODEX_LOGIN"
+WATCH_ENV = ("OPENAI_", "CODEX_")
 
 
 def _arg(argv: list[str], name: str) -> str | None:
@@ -107,6 +108,9 @@ def _count(calls: Path, role: str) -> int:
 def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stdin.reconfigure(encoding="utf-8")
+    if argv[:2] == ["login", "status"]:
+        print(os.environ.get(LOGIN_ENV, "Logged in using ChatGPT"))
+        return 0
     prompt = sys.stdin.read()
     folder = Path(os.environ[DIR_ENV])
     schema_file = _arg(argv, "--output-schema") or f"unknown{SCHEMA_SUFFIX}"

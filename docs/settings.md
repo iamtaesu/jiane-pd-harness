@@ -194,7 +194,9 @@ Mac(`hevc_videotoolbox`)과 Windows의 AMD 그래픽(`hevc_amf`)은 완성본의
 | `role_timeout_s` | `{}` | | 역할마다 다르게 정하는 제한 시간(초). 예: `role_timeout_s = { writer = 900 }`. 적지 않은 역할은 `timeout_s`를 씁니다. 작가를 나눠 부를 때(`writer_split`) 날짜별 호출의 이름은 `writer_screen`입니다. |
 | `reuse_same_input` | `true` | | 편집자와 음향감독에게 줄 입력(내용, 지시문, 에이전트, 모델)이 지난번과 같으면 다시 부르지 않고 지난 답을 씁니다. 다시 만들 때 시간과 사용량을 아낍니다. `false`면 늘 새로 부릅니다. |
 
-두 제한 시간과 `reuse_same_input`은 바꿔도 이미 끝난 단계를 다시 만들지 않습니다.
+이 표의 값은 바꿔도 이미 끝난 단계를 다시 만들지 않습니다. 만들던 도중에 에이전트를 바꾸면 남은 단계부터 새 에이전트가 이어 갑니다. 이미 실행 중인 작업은 처음 고른 에이전트로 끝까지 가므로, `stop`으로 멈추고 바꾼 뒤 `start`로 이어 갑니다. 끝난 구성과 자막까지 새 에이전트로 다시 만들려면 `start "<폴더>" --from plan`을 씁니다.
+
+사용 한도에 걸려도 에이전트를 저절로 바꾸지 않습니다. 영상에서 뽑은 장면 사진이 고르지 않은 서비스로 가지 않게 하려는 것입니다.
 
 ## `[claude]` Claude를 부르는 법
 
@@ -206,6 +208,21 @@ Mac(`hevc_videotoolbox`)과 Windows의 AMD 그래픽(`hevc_amf`)은 완성본의
 | `prompt_cache_off` | `["pd", "editor", "sound"]` | 프롬프트 캐시를 끌 역할. 한 번에 답을 끝내 저장해 둔 캐시를 다시 읽지 않는 역할입니다. |
 
 `subscription_only`는 설치 인터뷰에서 묻지 않지만 같은 방법으로 바꿉니다. 에이전트에게 "Claude 구독 전용 설정을 꺼 줘"라고 말하면, 에이전트가 `{"subscription_only": false}`를 적은 답 파일로 `uv run jiane-pd setup apply --answers <답 파일>`을 실행합니다.
+
+## `[codex]` Codex를 부르는 법
+
+`[agent] backend`가 `"codex"`일 때만 씁니다.
+
+| 키 | 기본값 | 뜻 |
+| --- | --- | --- |
+| `subscription_only` | `true` | Codex를 구독(ChatGPT) 로그인으로만 부를지. 켜 두면 API 키나 다른 주소를 가리키는 환경 변수를 넘기지 않고, 구독 로그인이 아니면 부르기 전에 멈춥니다. API 키로 쓰려면 `false`로 바꿉니다. |
+| `effort` | `"medium"` | 생각 강도(`low`, `medium`, `high` 등). 높이면 느려지고 사용량이 늘어납니다. |
+
+내 Codex 설정(`~/.codex/config.toml`)은 영상을 만들 때 쓰지 않습니다. 대화용으로 고른 모델이나 생각 강도, 플러그인이 섞이지 않습니다. 로그인은 그대로 씁니다.
+
+작가나 검수자가 장면 사진을 한 장도 열지 않고 답하면 다시 보게 합니다. Codex는 어느 사진을 열었는지 알려 주지 않아, 일부만 열고 답한 것은 알 수 없습니다.
+
+`subscription_only`는 에이전트에게 "Codex 구독 전용 설정을 꺼 줘"라고 말해 바꿉니다. 에이전트가 `{"codex_subscription_only": false}`를 적은 답 파일로 `uv run jiane-pd setup apply --answers <답 파일>`을 실행합니다.
 
 ## `[models.claude]` Claude 모델
 
@@ -274,12 +291,12 @@ default = "claude-sonnet-5-6"
 - **요금제는 Plus 이상을 권장하지만 꼭 필요하지는 않습니다.** Sol을 쓸 수 없는 계정이면 저절로 Luna로 만듭니다. Luna로만 만들면 자막과 이야기가 밋밋하거나 검수가 실수를 놓칠 수 있습니다.
 - 요금제가 낮으면 한 편을 만드는 도중에 한도에 걸릴 수 있습니다. 한도가 풀리면 이어서 만들지만, 풀리기까지 몇 주가 걸리는 경우도 있습니다. 언제 풀리는지는 Codex에서 확인합니다.
 - 같은 양을 쓸 때 드는 크레딧은 Luna를 1로 보면 Terra 10, Sol 20, Astra 80입니다. Plus 요금제의 5시간 한도는 Sol이 17~180번이라, 31번을 모두 Sol로 부르면 중간에 한도에 걸릴 수 있습니다.
-- 생각 강도는 지안해PD가 정하지 않고 Codex 설정(`~/.codex/config.toml`의 `model_reasoning_effort`)을 따릅니다. 이 값이 높으면 가벼운 모델도 느려지고 사용량이 늘어납니다.
+- 생각 강도는 설정 `[codex] effort`(기본 `medium`)로 정합니다. 높이면 가벼운 모델도 느려지고 사용량이 늘어납니다.
 - 쓸 수 있는 모델은 요금제와 Codex 버전에 따라 다릅니다. Codex에서 `/model`로 확인합니다.
 
 ### 함께 알아 둘 것
 
-- 모델을 바꾸면 만들던 영상은 장면 보기(preview)부터 다시 만듭니다. 새 영상을 시작하기 전에 바꿉니다.
+- 모델 이름(`[models.claude]`, `[models.codex]`)을 고치면 만들던 영상은 장면 보기(preview)부터 다시 만듭니다. 새 영상을 시작하기 전에 바꿉니다.
 - 여기서 정한 모델은 영상을 만들 때만 씁니다. 대화하는 모델은 Claude Code나 Codex에서 따로 고릅니다.
 - 권장 구성은 역할의 성격, 위 사용량, 2026년 12월의 공식 안내([Claude](https://platform.claude.com/docs/en/models/overview), [Codex](https://learn.chatgpt.com/docs/models), [Codex 한도](https://learn.chatgpt.com/docs/pricing))를 보고 정했습니다. 모델마다 같은 영상을 만들어 비교한 결과는 아닙니다.
 

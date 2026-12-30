@@ -295,7 +295,7 @@ def test_first_run_end_to_end(newcomer, media_factory, backend):
     assert caption_mode_in(prompt) == "full"
     assert "{{" not in prompt
     if backend == "codex":  # 지시문을 프롬프트 앞에 붙인다(이름 자리표시가 채워진 글)
-        assert prompt.startswith("[역할 지시문]") and "[요청]" in prompt and "하늘이" in prompt
+        assert "[역할 지시문]" in prompt and "[요청]" in prompt and "하늘이" in prompt
 
     # 예시 답의 선택대로: 대사 자막이 남고, 이동 구간은 배속, 40초 장면은 한 컷(한 컷 45초), 배속 구간에 배경음악.
     raw, model = load_edl(ws)
@@ -313,6 +313,13 @@ def test_first_run_end_to_end(newcomer, media_factory, backend):
     code, _, err = nc.run("make", str(folder))
     assert code == 0, err
     assert {r: calls(nc.responses, r) for r in ROLES} == before
+
+    # 에이전트를 바꿔도 끝난 단계를 다시 만들지 않는다(바꾼 쪽을 한 번도 부르지 않는다).
+    nc.mp.setenv(BIN_ENV[other], str(FAKES[other]))
+    nc.apply({"agent": other})
+    code, _, err = nc.run("make", str(folder))
+    assert code == 0, err
+    assert load_edl(ws)[0] == raw and not list(ws.logs_dir.glob(f"{other}_*.jsonl"))
 
 
 def test_first_run_other_choices_and_portrait(newcomer, media_factory):

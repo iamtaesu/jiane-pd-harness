@@ -139,6 +139,7 @@ telegram_bot_token = ""
 telegram_chat_id = ""
 
 [agent]
+# 바꿔도 끝난 단계는 다시 만들지 않고 남은 단계부터 새 에이전트로 이어 간다.
 # 편집 역할(PD·작가·편집자 등)을 맡길 에이전트 CLI: "claude"(Claude Code의 `claude -p`) 또는 "codex"(Codex CLI의 `codex exec`).
 backend = "claude"
 # 호출 하나의 제한 시간(초). 넘기면 한 번 다시 부르고, 또 넘기면 멈춘다.
@@ -153,6 +154,12 @@ reuse_same_input = true
 subscription_only = true
 # 프롬프트 캐시를 끌 역할. 도구를 쓰지 않고 한 번에 답해 써 둔 캐시를 읽지 않는 역할이다.
 prompt_cache_off = ["pd", "editor", "sound"]
+
+[codex]
+# Codex를 구독(ChatGPT) 로그인으로만 부를지. true면 API 키 환경 변수를 넘기지 않고, 구독 로그인이 아니면 멈춘다.
+subscription_only = true
+# 생각 강도(low·medium·high 등). 대화용 Codex 설정(~/.codex/config.toml)은 쓰지 않는다.
+effort = "medium"
 
 # backend마다 쓰는 모델. preview는 프리뷰어(이미지가 많은 역할), default는 나머지 역할. 빈 값이면 그 CLI의 기본 모델.
 # 한 역할만 다른 모델을 쓰려면 역할 이름 키를 더한다(예: sound = "…"). 역할: previewer, pd, writer, editor, sound,

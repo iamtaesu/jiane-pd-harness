@@ -27,6 +27,7 @@
     work_dir         → work_dir
     youtube          → [publish] upload, letter_from, credit
     subscription_only → [claude] subscription_only (인터뷰에서는 묻지 않는다)
+    codex_subscription_only → [codex] subscription_only (인터뷰에서는 묻지 않는다)
 
 이 모듈은 `config.load_settings()`를 쓰지 않는다(그 함수는 인코더를 탐지하느라 ffmpeg를 돌릴 수 있다). 기본 설정에
 사용자 설정만 겹쳐 읽고, 작업 폴더·음원 폴더는 `folders`가 같은 규칙으로 구한다.
@@ -237,6 +238,8 @@ def to_settings(answers: Mapping[str, Any]) -> dict[str, Any]:
         table("publish")["credit"] = youtube["credit"]
     if "subscription_only" in answers:
         table("claude")["subscription_only"] = answers["subscription_only"]
+    if "codex_subscription_only" in answers:
+        table("codex")["subscription_only"] = answers["codex_subscription_only"]
     return out
 
 

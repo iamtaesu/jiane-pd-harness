@@ -64,7 +64,8 @@ uv run jiane-pd doctor
 
 - 그 CLI를 설치하고 로그인합니다(각 공식 안내). 설치한 뒤 터미널을 새로 엽니다.
 - 터미널에서 `claude --version`(또는 `codex --version`)이 되는데도 찾지 못하면 실행 파일의 전체 경로를 설정 `[tools]`의 `claude`(또는 `codex`)에 적습니다.
-- 다른 에이전트로 바꾸려면 에이전트에게 "편집 에이전트를 Codex로 바꿔 줘"처럼 말합니다(설정 `[agent] backend`).
+- 다른 에이전트로 바꾸려면 에이전트에게 "편집 에이전트를 Codex로 바꿔 줘"처럼 말합니다(설정 `[agent] backend`). 끝난 단계는 다시 만들지 않습니다.
+- Codex는 0.180 이상이어야 합니다. "ChatGPT 구독으로 로그인되어 있지 않아"가 나오면 아래 "codex가 ChatGPT 구독으로 로그인되어 있지 않아 멈췄습니다"를 보세요.
 
 ### 글꼴, 스티커
 
@@ -124,7 +125,14 @@ The 'gpt-6-luna' model is not supported when using Codex with a ChatGPT account.
 - **구독으로 쓰려면**: 터미널에서 `claude`를 열고 `/login`을 입력해 구독 계정으로 로그인합니다. 그다음 `uv run jiane-pd start "<폴더>"`로 이어서 합니다.
 - **API 키나 다른 제공자로 쓰려면**: 설정 `[claude] subscription_only`를 끕니다. 에이전트에게 "Claude 구독 전용 설정을 꺼 줘"라고 말하면 됩니다. 직접 하려면 `{"subscription_only": false}`를 적은 JSON 파일을 만들어 `uv run jiane-pd setup apply --answers <JSON 파일>`을 실행합니다. 그 뒤로는 쓴 만큼 요금이 나올 수 있습니다.
 
-Codex를 쓰면 이 설정과 상관이 없습니다.
+Codex에는 따로 `[codex] subscription_only`가 있습니다(바로 아래).
+
+## "codex가 ChatGPT 구독으로 로그인되어 있지 않아 멈췄습니다"
+
+Codex도 구독 로그인으로만 부릅니다. API 키 환경 변수(`OPENAI_API_KEY` 등)가 있어도 쓰지 않습니다.
+
+- **구독으로 쓰려면**: 터미널에서 `codex login`으로 ChatGPT 계정에 로그인합니다. `codex login status`가 "Logged in using ChatGPT"를 보여 주면 `uv run jiane-pd start "<폴더>"`로 이어서 합니다.
+- **API 키로 쓰려면**: 에이전트에게 "Codex 구독 전용 설정을 꺼 줘"라고 말합니다. 직접 하려면 `{"codex_subscription_only": false}`를 적은 JSON 파일을 만들어 `uv run jiane-pd setup apply --answers <JSON 파일>`을 실행합니다. 그 뒤로는 쓴 만큼 요금이 나올 수 있습니다.
 
 ## 렌더가 너무 느릴 때
 

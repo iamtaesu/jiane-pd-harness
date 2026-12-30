@@ -1457,12 +1457,14 @@ def review_all(ask: Callable[[Sequence[Mapping[str, Any]], Any], tuple[Mapping[s
     while left(sheets) and info["calls"] < LEFT_CALLS:
         info["calls"] += 1
         try:
-            more, opened = ask(left(sheets), review.get("issues") or [])
+            asked = left(sheets)
+            more, opened = ask(asked, review.get("issues") or [])
         except llm.AgentAuthError:  # 구독이 아닌 인증: 처음 답으로 넘어가지 않고 멈춘다
             raise
         except llm.AgentError:
             break
-        seen |= opened or set()
+        # 모르면(Codex) 보라고 한 시트는 본 것으로 친다
+        seen |= {llm.path_key(s["path"]) for s in asked} if opened is None else opened
         review = merge_reviews(review, more)
     info["left"] = len(left(sheets))
     return review, info

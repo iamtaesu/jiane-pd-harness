@@ -1,13 +1,19 @@
 """`codex exec` backend.
 
 공통층(`llm.py`)이 지시문 파일 확인·호출 기록·제한 시간·스키마 검증과 재시도·한도 대기를 맡고, 여기서는 Codex CLI에
-맞는 것만 한다(codex-cli 0.173에서 확인한 사실에 맞춘다).
+맞는 것만 한다(codex-cli 0.180에서 확인한 사실에 맞춘다).
 
 - 명령: `codex exec --json --output-schema <스키마 파일> -o <마지막 답 파일> -s read-only -C <작업 폴더>
-  --skip-git-repo-check --ephemeral [-m <모델>] -`. 프롬프트는 표준 입력이다. 작업 폴더는 `add_dirs`의 첫 폴더,
+  --skip-git-repo-check --ephemeral --ignore-user-config -c … [-m <모델>] -`. 프롬프트는 표준 입력이다. 작업 폴더는 `add_dirs`의 첫 폴더,
   없으면 임시 폴더다. 스키마 파일과 마지막 답 파일은 호출마다 만든 임시 폴더에 두고 호출이 끝나면 지운다.
   스키마 파일 이름은 `<역할>.schema.json`이다.
+- 사용자의 Codex 설정(`~/.codex/config.toml`)은 읽지 않는다. 대화용으로 고른 모델·생각 강도·플러그인이 편집 호출에 섞이지
+  않게 하고, 생각 강도는 설정 `[codex] effort`, 승인 요청과 웹 검색은 늘 끈다(`FIXED_CONFIG`).
+- 설정 `[codex] subscription_only`(기본 켬)면 구독(ChatGPT) 로그인으로만 부른다: 하위 프로세스 환경에서 API 키와 다른
+  주소(`NON_SUBSCRIPTION_ENV`)를 빼고(키가 있으면 Codex가 구독 대신 그 키를 쓴다), 이벤트에는 인증이 없으므로 첫 호출
+  전에 `codex login status`로 확인한다.
 - 지시문 파일을 따로 넘기는 옵션이 없어 프롬프트 앞에 붙인다(`[역할 지시문]` 다음에 지시문, `[요청]` 다음에 프롬프트).
+  지시문의 "Read 도구"가 Codex에서 무엇인지는 `TOOL_NOTE`로 알린다(지시문 파일은 두 backend가 같이 쓴다).
 - `--output-schema`는 엄격한 스키마만 받는다. `codex_schema`가 선택 속성을 `required`에 올리고 null을 허용하게 바꾸고,
   `oneOf`를 `anyOf`로, `const`를 값 하나짜리 `enum`으로 바꾸고 `default`를 빼고, `$ref`가 든 마디는 `$ref`만 남긴다. 답을 받으면 `clean_answer`가 원래
   스키마에서 선택이던 속성 가운데 null인 것을 지우고, 그 뒤 공통층이 원래 스키마로 검증한다.
@@ -15,9 +21,10 @@
   `agent_message`로 나온다).
 - 실패: `error`·`turn.failed` 이벤트나 0이 아닌 종료 코드. 오류 글이 한도 글(`claude.LIMIT_TEXT`)이면 한도로 보고
   초기화 시각을 모르므로 10분 간격으로 다시 부른다. 실패 종류는 오류 글로 가린다(`failure_kind`).
-- 이벤트에 실제 모델이 없어 호출 기록의 `model`은 빈 글이다. 설정 `[claude]`(구독 전용 등)는 보지 않는다.
-- 해석하는 이벤트(답 글, 오류, 명령 실행)에는 그림을 연 기록이 없다. 그래서 연 파일은 늘 모름이고
-  (`CodexBackend.read_files`가 None), 안 본 시트를 다시 보게 하는 호출을 하지 않는다.
+- 이벤트에 실제 모델이 없어 호출 기록의 `model`은 빈 글이다. 설정 `[claude]`는 보지 않는다.
+- 그림을 연 이벤트(`view_image`)에는 어느 파일인지 적혀 있지 않다. 그래서 연 파일은 모름이고
+  (`CodexBackend.read_files`가 None), 하나도 열지 않고 답한 것만은 분명하므로 그때는 빈 집합이다(작가·검수자에게 다시
+  보게 한다).
 - 호출 기록은 `<로그 폴더>/codex_<역할>_<n>.jsonl`.
 - 실행 파일은 환경 변수 `JIANEPD_CODEX_BIN`(테스트의 가짜 Codex) → 설정 `tools.codex` → PATH.
   `.py`로 끝나면 현재 Python으로 실행한다.
@@ -29,6 +36,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -41,6 +49,16 @@ PROBE_SECONDS = 600.0  # 한도에 걸렸을 때 다시 부르기 전 대기(초
 TEMP_PREFIX = "jianepd-codex-"  # 호출마다 만드는 임시 폴더 이름 앞말
 SCHEMA_SUFFIX = ".schema.json"  # 스키마 파일 이름은 `<역할>.schema.json`
 LAST_MESSAGE_NAME = "last_message.txt"
+VIEW_TOOL = "view_image"  # 이미지를 연 이벤트(`tool_call`)의 도구 이름
+DEFAULT_EFFORT = "medium"  # 설정 `[codex] effort`가 비었을 때의 생각 강도
+FIXED_CONFIG = ('approval_policy="never"', 'web_search="disabled"')
+# 구독 대신 이 설정으로 과금하거나 다른 주소로 가게 하는 환경 변수. 구독 전용이면 뺀다(대소문자 무시).
+NON_SUBSCRIPTION_ENV = ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "OPENAI_BASE_URL", "OPENAI_API_BASE")
+SUBSCRIPTION_TEXT = re.compile(r"logged in using chatgpt", re.I)  # `codex login status`의 구독 로그인 글
+LOGIN_TIMEOUT_S = 30.0
+TOOL_NOTE = ("[도구 안내]\n지시문의 \"Read 도구로 연다\"는 말은 이미지 보기 도구(view_image)로 그 파일을 직접 여는 것이다. "
+             "열라고 한 이미지는 빠짐없이 열고, 여러 장이면 한꺼번에 연다. 지시문과 요청에 적힌 파일 말고는 찾거나 "
+             "읽지 않고, 파일을 만들거나 고치지 않는다.")
 INSTRUCTIONS_HEAD = "[역할 지시문]"
 REQUEST_HEAD = "[요청]"
 UNSUPPORTED_MODEL = re.compile(r"model\b.*\b(is not supported|does not exist|not found)", re.I)
@@ -205,7 +223,7 @@ def clean_answer(data: Any, schema: Mapping[str, Any]) -> Any:
 # ---- 명령 만들기 ----
 
 def build_args(schema_file: str | os.PathLike[str], last_message_file: str | os.PathLike[str],
-               work_dir: str | os.PathLike[str], model: str | None = None) -> list[str]:
+               work_dir: str | os.PathLike[str], model: str | None = None, effort: str = DEFAULT_EFFORT) -> list[str]:
     """`codex` 뒤에 붙는 인자를 만든다(프롬프트는 표준 입력)."""
     args = [
         "exec",
@@ -216,15 +234,46 @@ def build_args(schema_file: str | os.PathLike[str], last_message_file: str | os.
         "-C", str(work_dir),
         "--skip-git-repo-check",
         "--ephemeral",
+        "--ignore-user-config",
     ]
+    for value in (*FIXED_CONFIG, f'model_reasoning_effort="{effort}"'):
+        args += ["-c", value]
     if model:
         args += ["-m", model]
     return args + ["-"]
 
 
+def _section(settings: Mapping[str, Any] | None) -> Mapping[str, Any]:
+    section = (settings or {}).get("codex")
+    return section if isinstance(section, Mapping) else {}
+
+
+def effort(settings: Mapping[str, Any] | None) -> str:
+    """설정 `[codex] effort`(생각 강도). 비었으면 `DEFAULT_EFFORT`."""
+    return str(_section(settings).get("effort") or "").strip() or DEFAULT_EFFORT
+
+
+# ---- 구독 로그인 ----
+
+def subscription_only(settings: Mapping[str, Any] | None) -> bool:
+    """설정 `[codex] subscription_only`. `false`라고 적었을 때만 끈다."""
+    return _section(settings).get("subscription_only") is not False
+
+
+def login_status(cmd: Sequence[str]) -> str:
+    """`codex login status`의 글(표준 출력과 표준 오류). 실행하지 못하면 `AgentError`."""
+    try:
+        done = subprocess.run([*cmd, "login", "status"], stdin=subprocess.DEVNULL, capture_output=True,
+                              encoding="utf-8", errors="replace", timeout=LOGIN_TIMEOUT_S,
+                              env=llm.env_without(NON_SUBSCRIPTION_ENV))
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise llm.AgentError(f"codex 로그인 상태를 확인하지 못했다: {exc}") from exc
+    return f"{done.stdout}\n{done.stderr}"
+
+
 def compose_stdin(instructions: str, prompt: str) -> str:
-    """지시문을 프롬프트 앞에 붙인 표준 입력 글."""
-    return f"{INSTRUCTIONS_HEAD}\n{instructions.strip()}\n\n{REQUEST_HEAD}\n{prompt}"
+    """도구 안내와 지시문을 프롬프트 앞에 붙인 표준 입력 글."""
+    return f"{TOOL_NOTE}\n\n{INSTRUCTIONS_HEAD}\n{instructions.strip()}\n\n{REQUEST_HEAD}\n{prompt}"
 
 
 def _arg(cmd: Sequence[str], name: str) -> str | None:
@@ -383,12 +432,31 @@ class CodexBackend(llm.Backend):
     label = "Codex"
     bin_env = CODEX_BIN_ENV
 
+    def __init__(self) -> None:
+        self._logged_in: set[tuple[str, ...]] = set()  # 구독 로그인을 확인한 실행 파일(프로세스마다 한 번만 본다)
+
     @property
     def probe_seconds(self) -> float:  # 모듈 값(`PROBE_SECONDS`)을 부를 때 읽는다
         return PROBE_SECONDS
 
+    def env(self, role: str, settings: Mapping[str, Any]) -> dict[str, str]:
+        return llm.env_without(NON_SUBSCRIPTION_ENV if subscription_only(settings) else ())
+
+    def login_problem(self, settings: Mapping[str, Any] | None = None) -> str | None:
+        """구독(ChatGPT) 로그인으로 확인되지 않으면 안내 글. 상태 글은 키 일부가 들어 있을 수 있어 옮기지 않는다."""
+        cmd = tuple(self.executable(settings))
+        if not subscription_only(settings) or cmd in self._logged_in:
+            return None
+        if not SUBSCRIPTION_TEXT.search(login_status(cmd)):
+            return ("codex가 ChatGPT 구독으로 로그인되어 있지 않아 멈췄습니다. 구독으로 쓰려면 터미널에서 `codex login`으로 "
+                    "ChatGPT 계정에 로그인하세요. API 키 등 다른 인증을 쓰려면 설정 [codex] subscription_only를 끄세요: "
+                    "`{\"codex_subscription_only\": false}`를 적은 JSON 파일로 "
+                    "`uv run jiane-pd setup apply --answers <JSON 파일>`을 실행합니다")
+        self._logged_in.add(cmd)
+        return None
+
     def args(self, system_prompt_file: Path, schema: dict[str, Any], model: str | None,
-             add_dirs: Sequence[str | os.PathLike[str]]) -> list[str]:
+             add_dirs: Sequence[str | os.PathLike[str]], settings: Mapping[str, Any]) -> list[str]:
         """호출 하나에 쓸 임시 폴더를 만들어 스키마 파일을 쓰고 인자를 만든다(`close`가 그 폴더를 지운다)."""
         temp = Path(tempfile.mkdtemp(prefix=TEMP_PREFIX))
         schema_file = temp / f"{Path(system_prompt_file).stem}{SCHEMA_SUFFIX}"
@@ -398,7 +466,7 @@ class CodexBackend(llm.Backend):
         else:
             work_dir = temp / "work"
             work_dir.mkdir()
-        return build_args(schema_file, temp / LAST_MESSAGE_NAME, work_dir, model)
+        return build_args(schema_file, temp / LAST_MESSAGE_NAME, work_dir, model, effort(settings))
 
     def stdin(self, prompt: str, system_prompt_file: Path) -> str:
         return compose_stdin(Path(system_prompt_file).read_text(encoding="utf-8"), prompt)
@@ -434,7 +502,10 @@ class CodexBackend(llm.Backend):
         return clean_answer(parse_answer(answer_text(run)), schema)
 
     def read_files(self, run: dict[str, Any]) -> set[str] | None:
-        return None  # 그림을 연 기록이 이벤트에 없다. 명령 글로 짐작하면 본 시트를 안 본 것으로 여길 수 있다
+        """이미지를 하나도 열지 않았으면 빈 집합, 열었으면 어느 파일인지 알 수 없어 None."""
+        items = [e.get("item") for e in run.get("events") or [] if e.get("type") == "item.completed"]
+        viewed = any(isinstance(i, dict) and i.get("type") == "tool_call" and i.get("tool") == VIEW_TOOL for i in items)
+        return None if viewed else set()
 
 
 BACKEND = CodexBackend()

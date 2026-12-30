@@ -2,6 +2,7 @@
 
 역할(`agents/<역할>.md`)과 출력 JSON Schema로 에이전트 CLI를 한 번 부르고, 스키마를 통과한 출력을 돌려준다.
 어느 CLI를 부르는지는 backend가 정한다(설정 `[agent] backend`: `claude` 또는 `codex`).
+backend를 바꿔도 이미 끝난 단계는 다시 만들지 않는다(단계 입력 해시에 넣지 않는다).
 
 공통층이 맡는 일:
 
@@ -79,6 +80,14 @@ def path_key(path: str | os.PathLike[str]) -> str:
     return unicodedata.normalize("NFC", os.path.normcase(os.path.normpath(str(path))))
 
 
+def env_without(names: Sequence[str], base: Mapping[str, str] | None = None) -> dict[str, str]:
+    """하위 프로세스 환경: 이 프로세스의 환경(또는 `base`)에서 `names`를 뺀 것(대소문자 무시)."""
+    drop = {name.upper() for name in names}
+    env = {k: v for k, v in (os.environ if base is None else base).items() if k.upper() not in drop}
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    return env
+
+
 # ---- backend ----
 
 class Backend:
@@ -99,7 +108,7 @@ class Backend:
         return [exe]
 
     def args(self, system_prompt_file: Path, schema: dict[str, Any], model: str | None,
-             add_dirs: Sequence[str | os.PathLike[str]]) -> list[str]:
+             add_dirs: Sequence[str | os.PathLike[str]], settings: Mapping[str, Any]) -> list[str]:
         """실행 파일 뒤에 붙는 인자."""
         raise NotImplementedError
 
@@ -109,9 +118,7 @@ class Backend:
 
     def env(self, role: str, settings: Mapping[str, Any]) -> dict[str, str]:
         """하위 프로세스 환경(기본은 이 프로세스의 환경 그대로)."""
-        env = dict(os.environ)
-        env.setdefault("PYTHONIOENCODING", "utf-8")
-        return env
+        return env_without(())
 
     def call_info(self, role: str, settings: Mapping[str, Any]) -> dict[str, Any]:
         """호출 기록 머리와 `on_call` 정보에 더할 backend만의 값. 기본은 없음."""
@@ -120,6 +127,16 @@ class Backend:
     def started(self, event: Mapping[str, Any]) -> str | None:
         """시작 이벤트면 실제로 쓰는 모델 이름(적혀 있지 않으면 빈 글), 다른 이벤트면 None(기본)."""
         return None
+
+    def login_problem(self, settings: Mapping[str, Any] | None = None) -> str | None:
+        """부르기 전에 알 수 있는 로그인 문제(로그인 안 됨, 구독이 아님)의 안내 글. 없거나 알 수 없으면 None(기본)."""
+        return None
+
+    def check_login(self, settings: Mapping[str, Any] | None = None) -> None:
+        """로그인 문제가 있으면 `AgentAuthError`를 낸다. 공통층이 호출마다 처음에 한 번 부른다."""
+        problem = self.login_problem(settings)
+        if problem:
+            raise AgentAuthError(problem)
 
     def auth_problem(self, event: Mapping[str, Any], settings: Mapping[str, Any]) -> str | None:
         """시작 이벤트의 인증이 설정에서 허용되지 않으면 그 인증 이름. 그때 공통층이 첫 요청 전에 프로세스를 끝내고
@@ -478,7 +495,8 @@ def call(
         log_dir = Path(add_dirs[0]) / "logs"
 
     exe = backend.executable(settings)
-    cmd = exe + backend.args(system_prompt_file, schema, model, add_dirs)
+    backend.check_login(settings)
+    cmd = exe + backend.args(system_prompt_file, schema, model, add_dirs, settings)
     try:
         return _call_loop(backend, cmd, role, prompt, schema, model, system_prompt_file, log_dir, timeout,
                           max_retries, wait, clock, on_wait, on_reads, on_call, settings)

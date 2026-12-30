@@ -251,7 +251,7 @@ def agent_check_name(backend: str) -> str:
 
 
 def _check_agent(settings: dict[str, Any]) -> Check:
-    """에이전트 CLI: 설정 `[agent] backend`가 고른 CLI(`claude` 또는 `codex`)의 실행 파일을 찾는다. 환경 변수
+    """에이전트 CLI: 설정 `[agent] backend`가 고른 CLI(`claude` 또는 `codex`)의 실행 파일과 로그인(Codex)을 본다. 환경 변수
     (`JIANEPD_CLAUDE_BIN`·`JIANEPD_CODEX_BIN`, 가짜 CLI)가 있으면 그것, 없으면 설정 `[tools]` → PATH."""
     from . import llm
 
@@ -263,8 +263,13 @@ def _check_agent(settings: dict[str, Any]) -> Check:
         path = llm.find_executable(llm.get_backend(name), settings)
     except llm.AgentError as e:
         return Check(agent_check_name(name), False, str(e))
-    return Check(agent_check_name(name), path is not None,
-                 path or f"{name} 실행 파일을 찾지 못함(설정 [tools] {name} 또는 PATH)")
+    if path is None:
+        return Check(agent_check_name(name), False, f"{name} 실행 파일을 찾지 못함(설정 [tools] {name} 또는 PATH)")
+    try:
+        problem = llm.get_backend(name).login_problem(settings)
+    except llm.AgentError as e:
+        problem = str(e)
+    return Check(agent_check_name(name), problem is None, problem or path)
 
 
 def doctor_checks(settings: dict[str, Any] | None = None, *, encoder: bool = True) -> list[Check]:

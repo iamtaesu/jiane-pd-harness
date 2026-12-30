@@ -90,6 +90,10 @@
     "subscription_only": {
       "description": "Claude를 구독 로그인으로만 부를지(기본 true). 인터뷰에서는 묻지 않는다. 설정 [claude] subscription_only",
       "type": "boolean"
+    },
+    "codex_subscription_only": {
+      "description": "Codex를 구독(ChatGPT) 로그인으로만 부를지(기본 true). 인터뷰에서는 묻지 않는다. 설정 [codex] subscription_only",
+      "type": "boolean"
     }
   }
 }
